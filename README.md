@@ -1,37 +1,50 @@
-# MuhasebeVault / QuantumLedger Vault
+# MuhasebeVault — Quantum-Resistant Financial Archive Vault
 
-**Kuantum-Dirençli Mali Arşiv Kasası** — SMMM / mali müşavirler için e-defter, fatura ve beyanname arşivlerini NIST onaylı post-kuantum kriptografiyle mühürleyen SaaS. 10 yıllık yasal saklama süresi boyunca değiştirilemez, çok taraflı onayla açılır.
+SaaS that seals e-ledgers, invoices and tax declarations for **CPAs / financial advisors** using NIST-approved **post-quantum cryptography**. Archives stay tamper-proof for the 10-year legal retention period and can only be opened with multi-party approval.
 
-KGMP (miras_hukuku/platform) çekirdeğinin mali müşavir dikeyine klonudur — aynı kanıtlanmış kripto motoru, farklı alan/marka.
+Built on the same proven crypto core as the KGMP inheritance-security platform — different vertical, same engine.
 
-## Çalıştırma
+## How it works
 
-- **Başlat:** `MUHASEBEVAULT_BASLAT.bat` → http://localhost:3600 (ilk çalıştırmada build yapar)
-- Dev: `npm run dev` (port 3600)
-- Test: `node scripts\crypto-selftest.mjs` (kripto, 8) + sunucu açıkken `node scripts\e2e.mjs` (uçtan uca, 20)
+```
+register → seal archive → one-time approval codes issued to 3 parties (CPA / taxpayer / sworn auditor)
+        → open with any 2-of-3 codes → decrypt + hash-chained signed audit log
+        → printable Forensic Report (/cases/[id]/report)
+```
+
+Sealing pipeline per archive:
+
+1. **AES-256-GCM** encrypts the document
+2. The key is split with **Shamir secret sharing (3-of-5)**
+3. Each share is wrapped in an **ML-KEM-768** post-quantum envelope (NIST FIPS 203)
+4. The package is signed with **ML-DSA-65** (NIST FIPS 204)
+
+No single person can open an archive alone, and documents sealed today stay secure against "harvest now, decrypt later" quantum attacks.
 
 ## Stack
 
-Next.js 16 App Router + better-sqlite3@11 + `@noble/post-quantum` + `shamir-secret-sharing`.
-DB: `data\muhasebevault.db` (WAL). Cookie'ler: `mvault_session`, `mvault_lang`.
+- **Next.js 16** (App Router, TypeScript), bilingual UI (TR/EN)
+- **better-sqlite3** (WAL) — local, dependency-free persistence
+- [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) — ML-KEM-768 + ML-DSA-65
+- [`shamir-secret-sharing`](https://github.com/privy-io/shamir-secret-sharing) — 3-of-5 key splitting
 
-## Akış
+## Run
 
-kayıt → arşiv mühürle (AES-256-GCM + Shamir 3-of-5 + ML-KEM-768 zarf + ML-DSA-65 imza) →
-tek seferlik 3 onay kodu (SMMM / Mükellef / YMM) → 2-of-3 kodla açılış →
-deşifre + hash-zincirli imzalı denetim kaydı → yazdırılabilir **Adli Rapor** (`/cases/[id]/report`).
+```bash
+npm install
+cp .env.example .env.local   # generate a real APP_MASTER_KEY (see file comments)
+npm run dev                  # http://localhost:3600
+```
 
-## ⚠ KRİTİK
+Windows one-click: `MUHASEBEVAULT_BASLAT.bat` (builds on first run).
 
-`.env.local` içindeki `APP_MASTER_KEY` kaybolursa mühürlü arşivler AÇILAMAZ — yedekle.
-Bu dosya git'e girmemeli.
+## Tests
 
-## Satış dili (dürüstlük çerçevesi)
+```bash
+node scripts/crypto-selftest.mjs   # 8 crypto self-tests
+node scripts/e2e.mjs               # 20 end-to-end tests (server must be running)
+```
 
-- ✅ "NIST onaylı post-kuantum / kuantum-dirençli kriptografi (FIPS 203/204)", "anahtar 5 parçaya bölünür, 3'süz açılmaz", "değiştirilemez imzalı denetim zinciri + adli rapor", "10 yıllık yasal saklama".
-- ❌ "QKD / dolanıklık / fizik yasalarıyla dinleme tespiti" — bu yazılımda fiziksel donanım YOK, iddia etme.
+## ⚠ Key management
 
-## Outreach
-
-`Desktop\yapay zeka\outreach-otomasyon\kuantum-tarama-kampanya.js` mali müşavir (accountant) nişini
-zaten hedefliyor; bu ürünün satış kancası oradaki PQC tarama raporu.
+If `APP_MASTER_KEY` in `.env.local` is lost, sealed archives can **never** be opened again. Back it up securely; never commit it.
