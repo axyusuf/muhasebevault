@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+.report-page {
+  color-scheme: light;
+}
